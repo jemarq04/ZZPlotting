@@ -23,7 +23,7 @@ total_only=false
 outdir="output_genvars"
 
 parse_args "$0" "$optstring" 1 "$@"
-eval set -- "$BAP_PARSED"
+eval set -- "$PARSED"
 
 year=$1
 analysis="ZZ4l$year"

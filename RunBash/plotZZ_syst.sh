@@ -20,7 +20,7 @@ systematics="CMS_eff_e,CMS_eff_m,CMS_pileup"
 outdir="output"
 
 parse_args "$0" "$optstring" 1 "$@"
-eval set -- "$BAP_PARSED"
+eval set -- "$PARSED"
 
 year=$1
 analysis="ZZ4l$year"
