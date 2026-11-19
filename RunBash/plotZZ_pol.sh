@@ -8,13 +8,13 @@ source Utilities/BashArgParse.sh
 #@opt -o/--outdir DIRNAME
 #@optdesc Name of output directory for plots (default: output_polvars/)
 #@opt -c/--channels "CHANNEL [CHANNEL ...]"
-#@optdesc Whitespace-separated channels for plotting
+#@optdesc Whitespace-separated channels for plotting (default: "eeee eemm mmee mmmm")
 #@opt -t/--total-only
 #@optdesc Only plot channel-inclusive plots
 #@opt --variables "VAR [VAR ...]"
 #@optdesc Variables to plot (default: Mass, LepPt, LepEta)
 #@opt --controlvariables "VAR [VAR ...]"
-#@optdesc Variables to plot in the control regions (both PPPF and PPFF)
+#@optdesc Variables to plot in both the PPPF and PPFF control regions (overwrites default)
 #@arg year
 #@argdesc The year for the analysis
 

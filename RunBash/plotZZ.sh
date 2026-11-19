@@ -8,19 +8,19 @@ source Utilities/BashArgParse.sh
 #@opt -o/--outdir DIRNAME
 #@optdesc Name of output directory for plots (default: output/)
 #@opt -c/--channels "CHANNEL [CHANNEL ...]"
-#@optdesc Whitespace-separated channels for plotting
+#@optdesc Whitespace-separated channels for plotting (default: "eeee eemm mmee mmmm")
 #@opt -t/--total-only
 #@optdesc Only plot channel-inclusive plots
 #@opt --variables "VAR [VAR ...]"
-#@optdesc Variables to plot
+#@optdesc Variables to plot (overwrites default)
 #@opt --jetvariables "VAR [VAR ...]"
-#@optdesc Variables to plot with filelist 'jetplot'
+#@optdesc Variables to plot with filelist 'jetplot' (overwrites default)
 #@opt --controlvariables "VAR [VAR ...]"
-#@optdesc Variables to plot in control regions (both PPPF and PPFF)
+#@optdesc Variables to plot in both PPPF and PPFF control regions (overwrites default)
 #@arg year
 #@argdesc The year for the analysis
 
-optstring="h/help*,i/infile:,c/channels:,t/total-only,/variables:,/jetvariables:,/controlvariables:"
+optstring="h/help*,i/infile:,o/outdir:,c/channels:,t/total-only,/variables:,/jetvariables:,/controlvariables:"
 variables="Mass ZZPt ZPt ZMass Z1Mass Z2Mass LepPt LepPt1 LepPt2 LepEta ElePt EleEta EleZMass MuPt MuEta MuZMass"
 jetvariables="nJets nJets_central MassFull Mass0jFull Mass1jFull Mass2jFull Mass34jFull absjetEta[0] absjetEta[1] jetPt[0] jetPt[1]"
 controlvariables="Mass Z1Mass Z2Mass"

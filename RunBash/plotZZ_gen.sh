@@ -8,7 +8,7 @@ source Utilities/BashArgParse.sh
 #@opt -o/--outdir DIRNAME
 #@optdesc Name of output directory for plots (default: output_genvars/)
 #@opt -c/--channels "CHANNEL [CHANNEL ...]"
-#@optdesc Whitespace-separated channels for plotting
+#@optdesc Whitespace-separated channels for plotting (default: "eeee eemm mmee mmmm")
 #@opt -t/--total-only
 #@optdesc Only plot channel-inclusive plots
 #@opt --variables "VAR [VAR ...]"
