@@ -101,7 +101,7 @@ def getCombinePath():
     config = configparser.ConfigParser()
     config.read_file(open("Templates/config.%s" % os.environ["USER"]))
     if "combine_path" not in config["Setup"]:
-        raise ValueError("dataset_manager_path not specified in config file Template/config.%s" % os.environ["USER"])
+        raise ValueError("combine_path not specified in config file Template/config.%s" % os.environ["USER"])
     return config["Setup"]["combine_path"] + "/"
 
 
@@ -125,7 +125,7 @@ def getListOfEWKFilenames(analysis=""):
         outlist = [
             # "zz4l-amcatnlo",
             "zz4l-powheg",
-            # "ZZJJTo4L-EWK",
+            "zzjj4l-ewk",
             "ggZZ4e",
             "ggZZ4m",
             "ggZZ4t",
@@ -269,8 +269,6 @@ def getListOfHDFSFiles(file_path):
     return files
 
 
-# TODO: Would be good to switch the order of the last two arguments
-# completely deprecate manager_path without breaking things
 def getListOfFiles(filelist, selection, manager_path="", analysis=""):
     if manager_path == "":
         manager_path = getManagerPath()
