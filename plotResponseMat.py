@@ -1,102 +1,218 @@
 #!/usr/bin/env python3
 import ROOT
-import datetime
+import argparse
+import json
 import os
+import sys
 from Utilities.scripts import makeSimpleHtml
+import Utilities.helper_functions as helper
+import configparser
 
-ROOT.gROOT.SetBatch(True)
-canvas = ROOT.TCanvas("canvas", "canvas")
+with open("Templates/config.%s" % os.getlogin()) as fconfig:
+    config = configparser.ConfigParser()
+    config.read_file(fconfig)
+    sys.path.insert(0, config["Setup"]["scriptPath"].replace("$CMSSW_BASE", os.environ["CMSSW_BASE"]))
+import ConfigureJobs
 
 
-def getTextBox(obj, extra_text=""):
-    text_box = ROOT.TPaveText(0.2, 0.88, 0.4 + 0.02 * len(extra_text), 0.81, "blNDC")
+def evaluateNested(func, iterable, start=None):
+    it = iter(iterable)
+    if start is None:
+        try:
+            start = next(it)
+        except StopIteration as err:
+            raise TypeError("reduce() of empty sequence with no initial value") from err
+    accum_value = start
+    for x in iterable:
+        split = str(x).strip(")").split("(")
+        function_call = split[0]
+        accum_value = func(accum_value, function_call)
+        if len(split) != 1:
+            if len(split[1]) == 0:
+                accum_value = accum_value()
+            else:
+                func_args = split[1].split(",")
+                accum_value = accum_value(*func_args)
+    return accum_value
+
+
+def setAttributes(tObject, attributes):
+    for function_call, params in attributes.items():
+        if not isinstance(params, list):
+            params = [params]
+        parsed_params = []
+        for param in params:
+            param_str = str(param)
+            if "ROOT" in param_str:
+                expr = param_str.replace("ROOT.", "")
+                if "+" in param_str:
+                    values = [x.strip() for x in expr.split("+")]
+                    root_val = evaluateNested(getattr, values[0].split("."), ROOT)
+                    root_val += int(values[1])
+                elif "-" in param_str:
+                    values = [x.strip() for x in expr.split("-")]
+                    root_val = evaluateNested(getattr, values[0].split("."), ROOT)
+                    root_val -= int(values[1])
+                else:
+                    root_val = evaluateNested(getattr, expr, ROOT)
+                param = root_val
+            parsed_params.append(param)
+        evaluateNested(getattr, function_call.split("."), tObject)(*parsed_params)
+
+
+def getTextBox(text):
+    text_box = ROOT.TPaveText(0.2, 0.88, 0.4 + 0.02 * len(text), 0.81, "blNDC")
+    ROOT.SetOwnership(text_box, False)
     text_box.SetFillColor(0)
     text_box.SetLineColor(ROOT.kBlack)
-    text_box.SetTextFont(42)
-    text_box.AddText(" %s Fake Rate %s" % ("#mu" if "Mu" in obj else "e", extra_text))
     text_box.SetBorderSize(1)
-    ROOT.SetOwnership(text_box, False)
-    return text_box
+    text_box.SetTextFont(42)
+    text_box.AddText(text)
 
 
-def getLumiTextBox():
-    texS = ROOT.TLatex(0.615, 0.95, "#sqrt{s} = 13 TeV, 41.5 fb^{-1}")
-    texS.SetNDC()
-    texS.SetTextFont(42)
-    texS.SetTextSize(0.040)
-    texS.Draw()
-    texS1 = ROOT.TLatex(0.15, 0.95, "#bf{CMS} #it{Preliminary}")
-    texS1.SetNDC()
-    texS1.SetTextFont(42)
-    texS1.SetTextSize(0.040)
-    texS1.Draw()
-    return texS, texS1
+def makePlots(infile, signal, varname, channel=None, fullnorm=True, attributes=None):
+    respname = f"{varname}_ResponseMatrix"
+    if channel is not None:
+        respname += f"_{channel}"
 
+    genname = f"Gen{varname}"
+    if channel is not None:
+        genname += f"_{channel}Gen"
 
-def makeResponseMatrix(hfile, sample, var, outdir, chan):
-    histfile = ROOT.TFile(
-        "/data/uhussain/ZZTo4l/ZZ2018/VVAnalysisTools/CMSSW_9_4_2/src/Analysis/VVAnalysis/HistFiles/" + hfile
-    )
-    print(histfile)
-    print("sample: ", sample)
-    print("variable: ", var)
-    print("channel: ", chan)
-    print("%s/Gen%s_%s" % (sample, var, chan))
-    GenHist = histfile.Get("%s/Gen%s_%s" % (sample, var, chan))
-    RecoHist = histfile.Get("%s/Gen%s_%s" % (sample, var, chan))
-    print("GenHist: ", GenHist)
-    nbins = {"Mass": 11, "ZZPt": 12}
-    low = {"Mass": 100, "ZZPt": 0}
-    high = {"Mass": 1200, "ZZPt": 1200}
+    resp = infile.Get(f"{signal}/{respname}")
+    gen = infile.Get(f"{signal}/{genname}")
 
-    RespMat = ROOT.TH2D("RespMat", "Reco vs True", nbins[var], low[var], high[var], nbins[var], low[var], high[var])
-    # Fill the 2D Hist bin by bin
-    for i in range(1, GenHist.GetNbinsX() + 1):
-        for j in range(1, RecoHist.GetNbinsX() + 1):
-            if GenHist.GetBinContent(i) > 0:
-                RespMat.SetBinContent(i, j, RecoHist.GetBinContent(j) / GenHist.GetBinContent(i))
+    normname = f"{respname}_norm" + ("_fullnorm" if fullnorm else "")
+    normresp = resp.Clone(normname)
+    ROOT.SetOwnership(normresp, False)
+    normresp.SetTitle("")
+
+    if not fullnorm:
+        normresp.GetZaxis().SetRangeUser(0, 1)
+
+    nbinsx = resp.GetNbinsX()
+    nbinsy = resp.GetNbinsY()
+    assert nbinsy == gen.GetNbinsX()
+    for ybin in range(1, nbinsy + 1):
+        genval = gen.GetBinContent(ybin)
+
+        gensum = 0
+        if not fullnorm:
+            for xbin in range(1, nbinsx + 1):
+                gensum += resp.GetBinContent(resp.GetBin(xbin, ybin))
+
+        for xbin in range(1, nbinsx + 1):
+            gbin = resp.GetBin(xbin, ybin)
+            if fullnorm:
+                respval = resp.GetBinContent(gbin) / genval if genval > 0 else 0
             else:
-                RespMat.SetBinContent(i, j, (-1) * RecoHist.GetBinContent(j))
+                respval = resp.GetBinContent(gbin) / gensum if gensum > 0 else 0
+            normresp.SetBinContent(gbin, respval)
+        # print(genval, gensum)
 
-    draw_opt = "colz text45"
-    ROOT.gStyle.SetPaintTextFormat("3.2f")
-    ROOT.gStyle.SetOptStat(0)
-    labels = {"ZZPt": "Pt_{4l} [GeV]", "Mass": "m_{4l} [GeV]"}
-    print(labels[var])
-    RespMat.SetTitle("")
-    RespMat.GetXaxis().SetTitle("Reco%s" % (labels[var]))
-    RespMat.GetYaxis().SetTitle("True%s" % (labels[var]))
+    if attributes is not None:
+        setAttributes(normresp, attributes)
+    # normresp.GetXaxis().SetTitle("Reco m_{4l} [GeV]")
+    # normresp.GetYaxis().SetTitle("Gen m_{4l} [GeV]")
+    # normresp.GetYaxis().SetTitleOffset(1.2)
 
-    RespMat.Draw(draw_opt)
+    normresp.Draw("COLZ TEXT")
 
-    # text_box = getTextBox(obj, "(MC)")
+    # text_box = getTextBox(signal)
     # text_box.Draw()
 
-    canvas.Print("%s/matrix%s_%s.png" % (outdir, var, chan))
-    canvas.Print("%s/matrix%s_%s.pdf" % (outdir, var, chan))
+
+def main():
+    SIGNAL_GROUPS = ["qqZZ-powheg", "ggZZ", "qqZZjj-ewk", "HZZ-signal"]
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-l", "--luminosity", type=float, help="Luminosity in fb-1.")
+    parser.add_argument("-a", "--analysis", required=True, help="name of analysis (e.g. ZZ4l2022)")
+    parser.add_argument("-y", "--year", type=str, help="year for analysis")
+    parser.add_argument("--thesis", action="store_true", help="Write 'Thesis' in CMS style text")
+    parser.add_argument("--preliminary", action="store_true", help="Write 'Preliminary' in CMS style text")
+    parser.add_argument("--simulation", action="store_true", help="Write 'Simulation' in CMS style text")
+    parser.add_argument(
+        "--folder_name", default="ResponseMatrices", help="Folder name to save plots in (default is 'ResponseMatrices')"
+    )
+    parser.add_argument(
+        "-s",
+        "--signal_groups",
+        type=lambda val: val.strip().split(","),
+        default=SIGNAL_GROUPS,
+        help="ZZ signal groups to plot response matrices",
+    )
+    parser.add_argument("-c", "--channel", help="Channel to plot (default: inclusive)")
+    parser.add_argument(
+        "-b",
+        "--branches",
+        type=lambda val: val.strip().split(","),
+        default=["Mass"],
+        help="List (separate by commas) of names of branches with response matrices to plot",
+    )
+    parser.add_argument(
+        "infile", help="input Combine histogram file (from setupZZCombineRun3.py) with response matrices"
+    )
+    args = parser.parse_args()
+
+    if args.luminosity is None and args.year is not None:
+        args.luminosity = ConfigureJobs.getLuminosity(args.year)
+
+    lumi_text = []
+    if args.thesis:
+        lumi_text.append("Thesis")
+    elif args.preliminary:
+        lumi_text.append("Preliminary")
+    if args.simulation:
+        lumi_text.append("Simulation")
+
+    # For compatibility with helper.savePlot
+    args.output_file = ""
+    args.no_html = False
+
+    config_name = "Templates/config.%s" % os.getlogin()
+    if not os.path.isfile(config_name):
+        parser.error("Failed to find valid config file. Looking for %s" % config_name)
+    config = configparser.ConfigParser()
+    with open(config_name) as fconfig:
+        config.read_file(fconfig)
+    if "gituser" not in config["Setup"]:
+        parser.error("gituser not specified in config file %s" % config_name)
+    ROOT.dotrootImport("%s/CMSPlotDecorations" % config["Setup"]["gituser"])
+
+    ROOT.gROOT.SetBatch(True)
+    ROOT.gStyle.SetOptStat(0)
+    ROOT.gStyle.SetLegendBorderSize(0)
+    ROOT.gStyle.SetPaintTextFormat(".2f")
+    canvas = ROOT.TCanvas("canvas", "canvas")
+
+    plot_objects = {}
+    with open(
+        os.path.join(
+            ConfigureJobs.getManagerPath(),
+            ConfigureJobs.getManagerName(),
+            "PlotObjects",
+            args.analysis,
+            "LooseLeptons.json",
+        )
+    ) as infile:
+        plot_objects = json.load(infile)
+
+    with ROOT.TFile.Open(args.infile) as infile:
+        for signal in args.signal_groups:
+            plot_path, html_path = helper.getPlotPaths(f"{args.analysis}/{args.folder_name}", signal, True)
+            for branch in args.branches:
+                plot_name = f"{branch}_ResponseMatrix"
+                attributes = plot_objects[plot_name]["Attributes"] if plot_name in plot_objects else None
+
+                makePlots(infile, signal, branch, channel=args.channel, attributes=attributes)
+                ROOT.CMSlumi(canvas, 0, 0, f"{args.luminosity:.1f} fb^{{-1}} (13.6 TeV)", " ".join(lumi_text))
+
+                helper.savePlot(canvas, plot_path, html_path, plot_name, False, args)
+                makeSimpleHtml.writeHTML(html_path.replace("/plot", ""), "Response Matrices", latest=plot_name)
+
+    canvas.Close()
 
 
-# histfile = ROOT.TFile.Open("/data/uhussain/ZZTo4l/ZZ2018/VVAnalysisTools/CMSSW_9_4_2/src/Analysis/VVAnalysis/HistFiles/Hists05Apr2019-zzPowhegWGen.root")
-
-
-data_folder_name = datetime.date.today().strftime("ResponseMatrces_" + "%Y%b%d")
-mc_outdir = "~/www/ZZAnalysisData/PlottingResults/ZZ4l2018/Unfolding/" + data_folder_name
-
-
-def mkdir(mc_outdir):
-    for outdir in [mc_outdir]:
-        try:
-            os.makedirs(os.path.expanduser(outdir))
-        except OSError as e:
-            print(e)
-            pass
-
-
-hfile = "Hists05Apr2019-zzPowhegWGen.root"
-for channel in ["eeee", "eemm", "mmee", "mmmm"]:
-    OutputDir = mc_outdir + "/" + channel + "/plots"
-    mkdir(OutputDir)
-    for sample in ["zz4l-powheg"]:
-        for var in ["ZZPt", "Mass"]:
-            makeResponseMatrix(hfile, sample, var, OutputDir, channel)
-makeSimpleHtml.writeHTML(os.path.expanduser(OutputDir.replace("/plots", "")), "2D ResponseMatrices (from MC)")
+if __name__ == "__main__":
+    main()
