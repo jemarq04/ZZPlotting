@@ -123,7 +123,7 @@ def makePlots(infile, signal, varname, channel=None, fullnorm=True, attributes=N
 
 
 def main():
-    SIGNAL_GROUPS = ["qqZZ-powheg", "ggZZ", "qqZZjj-ewk", "HZZ-signal"]
+    SIGNAL_GROUPS = ["qqZZ-powheg", "ggZZ", "qqZZjj-ewk"]
 
     parser = argparse.ArgumentParser()
     parser.add_argument("-l", "--luminosity", type=float, help="Luminosity in fb-1.")
