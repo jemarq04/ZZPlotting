@@ -1310,6 +1310,66 @@
         "responseClassNames": "testJet",
         "top_size": 0.1
     },
+    "ZPtLeading": {
+        "ratio_min": 0.4,
+        "top_xy": [
+            0.2,
+            0.87
+        ],
+        "bottom_size": 0.08,
+        "ymin_fac": 1.0,
+        "_binning": [
+            0.0,
+            25.0,
+            50.0,
+            75.0,
+            100.0,
+            125.0,
+            150.0,
+            200.0,
+            300.0
+        ],
+        "ymax_fac": 1.0,
+        "ratio_max": 1.8,
+        "prettyVars": "Leading Z p_{T} [GeV]",
+        "bottom_xy": [
+            0.2,
+            0.91
+        ],
+        "units": "[GeV]",
+        "responseClassNames": "testJet",
+        "top_size": 0.1
+    },
+    "ZPtSubleading": {
+        "ratio_min": 0.4,
+        "top_xy": [
+            0.2,
+            0.87
+        ],
+        "bottom_size": 0.08,
+        "ymin_fac": 1.0,
+        "_binning": [
+            0.0,
+            25.0,
+            50.0,
+            75.0,
+            100.0,
+            125.0,
+            150.0,
+            200.0,
+            300.0
+        ],
+        "ymax_fac": 1.0,
+        "ratio_max": 1.8,
+        "prettyVars": "Subleading Z p_{T} [GeV]",
+        "bottom_xy": [
+            0.2,
+            0.91
+        ],
+        "units": "[GeV]",
+        "responseClassNames": "testJet",
+        "top_size": 0.1
+    },
     "EleZMass": {
         "ratio_min": 0.4,
         "top_xy": [
