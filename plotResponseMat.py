@@ -133,7 +133,9 @@ def main():
     parser.add_argument("--preliminary", action="store_true", help="Write 'Preliminary' in CMS style text")
     parser.add_argument("--simulation", action="store_true", help="Write 'Simulation' in CMS style text")
     parser.add_argument(
-        "--folder_name", default="ResponseMatrices", help="Folder name to save plots in (default is 'ResponseMatrices')"
+        "--selection",
+        default="ResponseMatrices",
+        help="Selection name to save plots in (default is 'ResponseMatrices')",
     )
     parser.add_argument(
         "-s",
@@ -200,7 +202,8 @@ def main():
 
     with ROOT.TFile.Open(args.infile) as infile:
         for signal in args.signal_groups:
-            plot_path, html_path = helper.getPlotPaths(f"{args.analysis}/{args.folder_name}", signal, True)
+            folder_name = signal + (f"/{args.channel}" if args.channel is not None else "")
+            plot_path, html_path = helper.getPlotPaths(f"{args.analysis}/{args.selection}", folder_name, True)
             for branch in args.branches:
                 for fullnorm in [False, True]:
                     plot_name = f"{branch}_ResponseMatrix"
