@@ -1951,5 +1951,34 @@
         "units": "[GeV]",
         "responseClassNames": "testJet",
         "top_size": 0.1
+    },
+    "dPhiZ1Z2": {
+        "ratio_min": 0.4,
+        "top_xy": [
+            0.2,
+            0.87
+        ],
+        "bottom_size": 0.08,
+        "ymin_fac": 1.0,
+        "_binning": [
+            0.0,
+            1.5,
+            2.0,
+            2.25,
+            2.5,
+            2.75,
+            3.0,
+            3.25
+        ],
+        "ymax_fac": 1.0,
+        "ratio_max": 1.8,
+        "prettyVars": "#Delta #phi_{Z1,Z2}",
+        "bottom_xy": [
+            0.2,
+            0.91
+        ],
+        "units": "",
+        "responseClassNames": "testJet",
+        "top_size": 0.1
     }
 }
