@@ -202,14 +202,17 @@ def main():
         for signal in args.signal_groups:
             plot_path, html_path = helper.getPlotPaths(f"{args.analysis}/{args.folder_name}", signal, True)
             for branch in args.branches:
-                plot_name = f"{branch}_ResponseMatrix"
-                attributes = plot_objects[plot_name]["Attributes"] if plot_name in plot_objects else None
+                for fullnorm in [False, True]:
+                    plot_name = f"{branch}_ResponseMatrix"
+                    attributes = plot_objects[plot_name]["Attributes"] if plot_name in plot_objects else None
+                    if fullnorm:
+                        plot_name += "_fullnorm"
 
-                makePlots(infile, signal, branch, channel=args.channel, attributes=attributes)
-                ROOT.CMSlumi(canvas, 0, 0, f"{args.luminosity:.1f} fb^{{-1}} (13.6 TeV)", " ".join(lumi_text))
+                    makePlots(infile, signal, branch, channel=args.channel, fullnorm=fullnorm, attributes=attributes)
+                    ROOT.CMSlumi(canvas, 0, 0, f"{args.luminosity:.1f} fb^{{-1}} (13.6 TeV)", " ".join(lumi_text))
 
-                helper.savePlot(canvas, plot_path, html_path, plot_name, False, args)
-                makeSimpleHtml.writeHTML(html_path.replace("/plot", ""), "Response Matrices", latest=plot_name)
+                    helper.savePlot(canvas, plot_path, html_path, plot_name, False, args)
+                    makeSimpleHtml.writeHTML(html_path.replace("/plot", ""), "Response Matrices", latest=plot_name)
 
     canvas.Close()
 
