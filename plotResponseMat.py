@@ -83,7 +83,11 @@ def makePlots(infile, signal, varname, channel=None, fullnorm=True, attributes=N
     gen = infile.Get(f"{signal}/{genname}")
 
     normname = f"{respname}_norm" + ("_fullnorm" if fullnorm else "")
-    normresp = resp.Clone(normname)
+    try:
+        normresp = resp.Clone(normname)
+    except ReferenceError as err:
+        raise ValueError(f"{respname} not found in {infile.GetName()}") from err
+
     ROOT.SetOwnership(normresp, False)
     normresp.SetTitle("")
 
@@ -92,7 +96,9 @@ def makePlots(infile, signal, varname, channel=None, fullnorm=True, attributes=N
 
     nbinsx = resp.GetNbinsX()
     nbinsy = resp.GetNbinsY()
-    assert nbinsy == gen.GetNbinsX()
+    assert nbinsy == gen.GetNbinsX(), (
+        f"The gen histogram binning does not match the y-axis of the 2D response matrix for {respname}"
+    )
     for ybin in range(1, nbinsy + 1):
         genval = gen.GetBinContent(ybin)
 
