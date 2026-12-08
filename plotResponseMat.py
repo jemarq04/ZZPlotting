@@ -70,7 +70,18 @@ def getTextBox(text):
     text_box.AddText(text)
 
 
-def makePlots(infile, signal, varname, channel=None, fullnorm=True, attributes=None):
+def makePlots(infile, signal, varname, channel=None, attributes=None):
+    respname = f"{varname}_ResponseMatrix"
+    if channel is not None:
+        respname += f"_{channel}"
+    resp = infile.Get(f"{signal}/{respname}")
+    resp.SetTitle("")
+    if attributes is not None:
+        setAttributes(resp, attributes)
+    resp.Draw("COLZ TEXT")
+
+
+def makeNormPlots(infile, signal, varname, channel=None, fullnorm=True, attributes=None):
     respname = f"{varname}_ResponseMatrix"
     if channel is not None:
         respname += f"_{channel}"
@@ -82,7 +93,7 @@ def makePlots(infile, signal, varname, channel=None, fullnorm=True, attributes=N
     resp = infile.Get(f"{signal}/{respname}")
     gen = infile.Get(f"{signal}/{genname}")
 
-    normname = f"{respname}_norm" + ("_fullnorm" if fullnorm else "")
+    normname = f"{respname}" + ("_fullnorm" if fullnorm else "_norm")
     try:
         normresp = resp.Clone(normname)
     except ReferenceError as err:
@@ -211,13 +222,22 @@ def main():
             folder_name = signal + (f"/{args.channel}" if args.channel is not None else "")
             plot_path, html_path = helper.getPlotPaths(f"{args.analysis}/{args.selection}", folder_name, True)
             for branch in args.branches:
-                for fullnorm in [False, True]:
-                    plot_name = f"{branch}_ResponseMatrix"
-                    attributes = plot_objects[plot_name]["Attributes"] if plot_name in plot_objects else None
-                    if fullnorm:
-                        plot_name += "_fullnorm"
+                respname = f"{branch}_ResponseMatrix"
+                attributes = plot_objects[respname]["Attributes"] if respname in plot_objects else None
+                plot_name = respname
 
-                    makePlots(infile, signal, branch, channel=args.channel, fullnorm=fullnorm, attributes=attributes)
+                makePlots(infile, signal, branch, channel=args.channel, attributes=attributes)
+                ROOT.CMSlumi(canvas, 0, 0, f"{args.luminosity:.1f} fb^{{-1}} (13.6 TeV)", " ".join(lumi_text))
+
+                helper.savePlot(canvas, plot_path, html_path, plot_name, False, args)
+                makeSimpleHtml.writeHTML(html_path.replace("/plot", ""), "Response Matrices", latest=plot_name)
+
+                for fullnorm in [False, True]:
+                    plot_name = respname + ("_fullnorm" if fullnorm else "_norm")
+
+                    makeNormPlots(
+                        infile, signal, branch, channel=args.channel, fullnorm=fullnorm, attributes=attributes
+                    )
                     ROOT.CMSlumi(canvas, 0, 0, f"{args.luminosity:.1f} fb^{{-1}} (13.6 TeV)", " ".join(lumi_text))
 
                     helper.savePlot(canvas, plot_path, html_path, plot_name, False, args)
