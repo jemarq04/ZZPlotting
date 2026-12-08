@@ -12,14 +12,14 @@ source Utilities/BashArgParse.sh
 #@opt -t/--total-only
 #@optdesc Only plot channel-inclusive plots
 #@opt --variables "VAR [VAR ...]"
-#@optdesc Variables to plot (default: Mass, LepPt, LepEta)
+#@optdesc Variables to plot (overwrites default)
 #@opt --controlvariables "VAR [VAR ...]"
 #@optdesc Variables to plot in both the PPPF and PPFF control regions (overwrites default)
 #@arg year
 #@argdesc The year for the analysis
 
 optstring="h/help*,i/infile:,o/outdir:,c/channels:,t/total-only,/variables:,/controlvariables:"
-variables="Mass CosTheta1 CosTheta2 CosThetaStar RapidityDiff dPhiOSll"
+variables="Mass CosTheta1 CosTheta2 CosThetaCombined CosThetaStar RapidityDiff dPhiOSll"
 controlvariables="CosTheta1 CosTheta2"
 channels="eeee eemm mmee mmmm"
 total_only=false
