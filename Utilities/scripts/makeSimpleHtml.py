@@ -63,6 +63,7 @@ def writeHTML(path, name, latest=None):
         if path.split("/")[-1] not in ["eeee", "eemm", "mmee", "2e2m", "mmmm"]:
             index.write(
                 '  <div style="text-align: center;">Plots by channel: \n'
+                '  <a href="..">[parent]</a> - '
                 '  <a href=".">[all]</a> - '
                 '  <a href="eeee">[eeee]</a> - '
                 '  <a href="eemm">[eemm]</a> - '
@@ -75,6 +76,7 @@ def writeHTML(path, name, latest=None):
         else:
             index.write(
                 '  <div style="text-align: center;">Plots by channel: \n'
+                '  <a href="../..">[parent]</a> - '
                 '  <a href="..">[all]</a> - '
                 '  <a href="../eeee">[eeee]</a> - '
                 '  <a href="../eemm">[eemm]</a> - '
