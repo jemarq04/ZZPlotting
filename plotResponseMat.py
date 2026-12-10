@@ -81,7 +81,7 @@ def makePlots(infile, signal, varname, channel=None, attributes=None):
     resp.Draw("COLZ TEXT")
 
 
-def makeNormPlots(infile, signal, varname, channel=None, fullnorm=True, attributes=None):
+def makeNormPlots(infile, signal, varname, channel=None, gennorm=False, reconorm=False, attributes=None):
     respname = f"{varname}_ResponseMatrix"
     if channel is not None:
         respname += f"_{channel}"
@@ -90,10 +90,23 @@ def makeNormPlots(infile, signal, varname, channel=None, fullnorm=True, attribut
     if channel is not None:
         genname += f"_{channel}Gen"
 
+    reconame = varname
+    if channel is not None:
+        reconame += f"_{channel}"
+
     resp = infile.Get(f"{signal}/{respname}")
     gen = infile.Get(f"{signal}/{genname}")
+    reco = infile.Get(f"{signal}/{reconame}")
 
-    normname = f"{respname}" + ("_fullnorm" if fullnorm else "_norm")
+    normname = f"{respname}" + ("_gennorm" if gennorm else "_norm")
+    normname = respname
+    if gennorm:
+        normname += "_gennorm"
+    elif reconorm:
+        normname += "_reconorm"
+    else:
+        normname += "_norm"
+
     try:
         normresp = resp.Clone(normname)
     except ReferenceError as err:
@@ -102,30 +115,41 @@ def makeNormPlots(infile, signal, varname, channel=None, fullnorm=True, attribut
     ROOT.SetOwnership(normresp, False)
     normresp.SetTitle("")
 
-    if not fullnorm:
+    if not gennorm and not reconorm:
         normresp.GetZaxis().SetRangeUser(0, 1)
 
     nbinsx = resp.GetNbinsX()
     nbinsy = resp.GetNbinsY()
+    assert nbinsx == reco.GetNbinsX(), (
+        f"The reco histogram binning does not match the x-axis of the 2D response matrix for {respname}"
+    )
     assert nbinsy == gen.GetNbinsX(), (
         f"The gen histogram binning does not match the y-axis of the 2D response matrix for {respname}"
     )
-    for ybin in range(1, nbinsy + 1):
-        genval = gen.GetBinContent(ybin)
-
-        gensum = 0
-        if not fullnorm:
-            for xbin in range(1, nbinsx + 1):
-                gensum += resp.GetBinContent(resp.GetBin(xbin, ybin))
-
+    if reconorm:
         for xbin in range(1, nbinsx + 1):
-            gbin = resp.GetBin(xbin, ybin)
-            if fullnorm:
-                respval = resp.GetBinContent(gbin) / genval if genval > 0 else 0
-            else:
-                respval = resp.GetBinContent(gbin) / gensum if gensum > 0 else 0
-            normresp.SetBinContent(gbin, respval)
-        # print(genval, gensum)
+            recoval = reco.GetBinContent(xbin)
+            for ybin in range(1, nbinsy + 1):
+                gbin = resp.GetBin(xbin, ybin)
+                respval = resp.GetBinContent(gbin) / recoval if recoval > 0 else 0
+                normresp.SetBinContent(gbin, respval)
+    else:
+        for ybin in range(1, nbinsy + 1):
+            genval = gen.GetBinContent(ybin)
+
+            gensum = 0
+            if not gennorm:
+                for xbin in range(1, nbinsx + 1):
+                    gensum += resp.GetBinContent(resp.GetBin(xbin, ybin))
+
+            for xbin in range(1, nbinsx + 1):
+                gbin = resp.GetBin(xbin, ybin)
+                if gennorm:
+                    respval = resp.GetBinContent(gbin) / genval if genval > 0 else 0
+                else:
+                    respval = resp.GetBinContent(gbin) / gensum if gensum > 0 else 0
+                normresp.SetBinContent(gbin, respval)
+            # print(genval, gensum)
 
     if attributes is not None:
         setAttributes(normresp, attributes)
@@ -222,6 +246,7 @@ def main():
             folder_name = signal + (f"/{args.channel}" if args.channel is not None else "")
             plot_path, html_path = helper.getPlotPaths(f"{args.analysis}/{args.selection}", folder_name, True)
             for branch in args.branches:
+                # Plot non-normalized response matrix
                 respname = f"{branch}_ResponseMatrix"
                 attributes = plot_objects[respname]["Attributes"] if respname in plot_objects else None
                 plot_name = respname
@@ -232,12 +257,19 @@ def main():
                 helper.savePlot(canvas, plot_path, html_path, plot_name, False, args)
                 makeSimpleHtml.writeHTML(html_path.replace("/plot", ""), "Response Matrices", latest=plot_name)
 
-                for fullnorm in [False, True]:
-                    plot_name = respname + ("_fullnorm" if fullnorm else "_norm")
+                # Plot normalized response matrices by
+                #  - Normalizing each row to 1
+                #  - Normalizing each row by corresponding gen bin
+                #  - Normalizing each column by corresponding reco bin
+                configmap = {
+                    "norm": {"gennorm": False, "reconorm": False},
+                    "gennorm": {"gennorm": True, "reconorm": False},
+                    "reconorm": {"gennorm": False, "reconorm": True},
+                }
+                for key, info in configmap.items():
+                    plot_name = respname + f"_{key}"
 
-                    makeNormPlots(
-                        infile, signal, branch, channel=args.channel, fullnorm=fullnorm, attributes=attributes
-                    )
+                    makeNormPlots(infile, signal, branch, channel=args.channel, attributes=attributes, **info)
                     ROOT.CMSlumi(canvas, 0, 0, f"{args.luminosity:.1f} fb^{{-1}} (13.6 TeV)", " ".join(lumi_text))
 
                     helper.savePlot(canvas, plot_path, html_path, plot_name, False, args)
