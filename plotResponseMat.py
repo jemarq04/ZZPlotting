@@ -126,16 +126,23 @@ def makeNormPlots(infile, signal, varname, channel=None, gennorm=False, reconorm
     assert nbinsy == gen.GetNbinsX(), (
         f"The gen histogram binning does not match the y-axis of the 2D response matrix for {respname}"
     )
+    tot_resp = 0
+    tot_gen = 0
+    tot_reco = 0
     if reconorm:
         for xbin in range(1, nbinsx + 1):
             recoval = reco.GetBinContent(xbin)
+            tot_reco += recoval
             for ybin in range(1, nbinsy + 1):
                 gbin = resp.GetBin(xbin, ybin)
-                respval = resp.GetBinContent(gbin) / recoval if recoval > 0 else 0
-                normresp.SetBinContent(gbin, respval)
+                respval = resp.GetBinContent(gbin)
+                tot_resp += respval
+
+                normresp.SetBinContent(gbin, respval / recoval if recoval > 0 else 0)
     else:
         for ybin in range(1, nbinsy + 1):
             genval = gen.GetBinContent(ybin)
+            tot_gen += genval
 
             gensum = 0
             if not gennorm:
@@ -144,23 +151,36 @@ def makeNormPlots(infile, signal, varname, channel=None, gennorm=False, reconorm
 
             for xbin in range(1, nbinsx + 1):
                 gbin = resp.GetBin(xbin, ybin)
+                respval = resp.GetBinContent(gbin)
+                tot_resp += respval
+
                 if gennorm:
-                    respval = resp.GetBinContent(gbin) / genval if genval > 0 else 0
+                    respval = respval / genval if genval > 0 else 0
                 else:
-                    respval = resp.GetBinContent(gbin) / gensum if gensum > 0 else 0
+                    respval = respval / gensum if gensum > 0 else 0
                 normresp.SetBinContent(gbin, respval)
             # print(genval, gensum)
 
     if attributes is not None:
         setAttributes(normresp, attributes)
-    # normresp.GetXaxis().SetTitle("Reco m_{4l} [GeV]")
-    # normresp.GetYaxis().SetTitle("Gen m_{4l} [GeV]")
-    # normresp.GetYaxis().SetTitleOffset(1.2)
-
     normresp.Draw("COLZ TEXT")
 
     # text_box = getTextBox(signal)
     # text_box.Draw()
+
+    with open("temp.txt", "w") as tempfile:
+        tempfile.write(f"===== {varname} =====\n\n")
+        if gennorm:
+            tempfile.write(f"Total gen events: {tot_gen:.2f}\n")
+            tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
+            tempfile.write(f"Efficiency: {tot_resp / (tot_gen + tot_resp) * 100:.2f}%\n")
+        elif reconorm:
+            tempfile.write(f"Total reco events: {tot_reco:.2f}\n")
+            tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
+            tempfile.write(f"Volunteers: {tot_reco - tot_resp:.2f}\n")
+            tempfile.write(f"Percent volunteers: {(tot_reco - tot_resp) / tot_reco * 100:.2f}%\n")
+        else:
+            tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
 
 
 def main():
@@ -272,7 +292,7 @@ def main():
                     makeNormPlots(infile, signal, branch, channel=args.channel, attributes=attributes, **info)
                     ROOT.CMSlumi(canvas, 0, 0, f"{args.luminosity:.1f} fb^{{-1}} (13.6 TeV)", " ".join(lumi_text))
 
-                    helper.savePlot(canvas, plot_path, html_path, plot_name, False, args)
+                    helper.savePlot(canvas, plot_path, html_path, plot_name, True, args)
                     makeSimpleHtml.writeHTML(html_path.replace("/plot", ""), "Response Matrices", latest=plot_name)
 
     canvas.Close()
