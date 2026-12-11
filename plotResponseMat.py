@@ -173,7 +173,7 @@ def makeNormPlots(infile, signal, varname, channel=None, gennorm=False, reconorm
         if gennorm:
             tempfile.write(f"Total gen events: {tot_gen:.2f}\n")
             tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
-            tempfile.write(f"Efficiency: {tot_resp / tot_gen * 100:.2f}%\n")
+            tempfile.write(f"Acceptance * Efficiency: {tot_resp / tot_gen * 100:.2f}%\n")
         elif reconorm:
             tempfile.write(f"Total reco events: {tot_reco:.2f}\n")
             tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
