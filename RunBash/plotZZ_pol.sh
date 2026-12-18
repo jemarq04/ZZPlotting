@@ -45,7 +45,7 @@ for var in $variables; do
   moreopts="-f ${filelist}_pol -b ${var} --signal_files ppZ0Z04l,ppZ0ZT4l,ppZTZT4l"
   [[ $var = "Mass" ]] && moreopts="$moreopts --rebin 100.0,200.0,250.0,300.0,350.0,400.0,500.0,600.0,800.0,1000.0"
   [[ $var =~ ^Z[12]?Mass$ ]] && moreopts="$moreopts --legend_left"
-  [[ $var =~ ^CosTheta[12] || $var = dPhiOSll ]] && moreopts="$moreopts --scaleymax 2.0"
+  [[ $var =~ ^CosTheta[12] || $var = CosThetaCombined || $var = dPhiOSll ]] && moreopts="$moreopts --scaleymax 2.0"
 
   echo "All Channels"
   ./makeHistStack.py $opts $moreopts --folder_name ${outdir}
@@ -70,7 +70,7 @@ for var in $controlvariables; do
     moreopts="-f ${filelist}_nonprompt -b ${var}_${fakes}"
     [[ $var =~ Z[12]?Mass ]] && moreopts="$moreopts --legend_left"
     [[ $var =~ (Lep|Mu|Ele)(Eta|Phi)$ ]] && moreopts="$moreopts --scaleymax 2.1"
-    [[ $var =~ ^CosTheta[12]$ || $var = dPhiOSll ]] && moreopts="$moreopts --scaleymax 2.0"
+    [[ $var =~ ^CosTheta[12]$ || $var = CosThetaCombined || $var = dPhiOSll ]] && moreopts="$moreopts --scaleymax 2.0"
 
     echo "All Channels"
     ./makeHistStack.py $opts $moreopts --folder_name ${outdir} --extra_text "${extratext}"
