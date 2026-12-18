@@ -126,13 +126,16 @@ def makeNormPlots(infile, signal, varname, channel=None, gennorm=False, reconorm
     assert nbinsy == gen.GetNbinsX(), (
         f"The gen histogram binning does not match the y-axis of the 2D response matrix for {respname}"
     )
-    tot_resp = 0
     tot_gen = 0
+    for ybin in range(1, nbinsy + 1):
+        tot_gen += gen.GetBinContent(ybin)
     tot_reco = 0
+    for xbin in range(1, nbinsx + 1):
+        tot_reco += reco.GetBinContent(xbin)
+    tot_resp = 0
     if reconorm:
         for xbin in range(1, nbinsx + 1):
             recoval = reco.GetBinContent(xbin)
-            tot_reco += recoval
             for ybin in range(1, nbinsy + 1):
                 gbin = resp.GetBin(xbin, ybin)
                 respval = resp.GetBinContent(gbin)
@@ -142,7 +145,6 @@ def makeNormPlots(infile, signal, varname, channel=None, gennorm=False, reconorm
     else:
         for ybin in range(1, nbinsy + 1):
             genval = gen.GetBinContent(ybin)
-            tot_gen += genval
 
             gensum = 0
             if not gennorm:
@@ -170,21 +172,17 @@ def makeNormPlots(infile, signal, varname, channel=None, gennorm=False, reconorm
 
     with open("temp.txt", "w") as tempfile:
         tempfile.write(f"===== {varname} =====\n\n")
-        if gennorm:
-            tempfile.write(f"Total gen events: {tot_gen:.2f}\n")
-            tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
+        tempfile.write(f"Total gen events: {tot_gen:.2f}\n")
+        tempfile.write(f"Total reco events: {tot_reco:.2f}\n")
+        tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
+        if tot_gen > 0:
             tempfile.write(f"Acceptance * Efficiency: {tot_resp / tot_gen * 100:.2f}%\n")
-        elif reconorm:
-            tempfile.write(f"Total reco events: {tot_reco:.2f}\n")
-            tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
-            tempfile.write(f"Volunteers: {tot_reco - tot_resp:.2f}\n")
+        if tot_reco > 0:
             tempfile.write(f"Percent volunteers: {(tot_reco - tot_resp) / tot_reco * 100:.2f}%\n")
-        else:
-            tempfile.write(f"Total gen-reco events: {tot_resp:.2f}\n")
 
 
 def main():
-    SIGNAL_GROUPS = ["qqZZ-powheg", "ggZZ", "qqZZjj-ewk"]
+    SIGNAL_GROUPS = ["qqZZ-powheg", "ggZZ", "qqZZjj-ewk", "HZZ-signal"]
 
     parser = argparse.ArgumentParser()
     parser.add_argument("-l", "--luminosity", type=float, help="Luminosity in fb-1.")
